@@ -354,10 +354,15 @@ function loadSheet(){
         if(a==='날짜') continue;                       // 머리행
         var d=sheetDate(a);
         if(d){ last=d; lastExplicitRow=i; }
-        var text=cell(c,5).trim();
-        if(!text || text==='숙제') continue;           // 빈 칸·머리행
+        var hwText=cell(c,5).trim();
+        var prog=cell(c,4).trim();
+        if(hwText==='숙제' || prog==='진도 (단원·어디까지)') continue;   // 머리행
+        // 숙제 칸이 비어 있으면 진도 칸에 적은 내용을 숙제로 봅니다
+        var text = hwText || prog;
+        if(!text) continue;
         rows.push({ i:i, date:last, text:text,
-          book:cell(c,3).trim(), progress:cell(c,4).trim(),
+          book:cell(c,3).trim(),
+          progress:(hwText? prog : ''),
           teacher:normT(cell(c,6)) });
       }
       // 마지막 날짜 뒤에 날짜 없이 적힌 숙제 = 가장 최근 수업 것으로 봄
