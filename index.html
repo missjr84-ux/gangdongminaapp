@@ -289,13 +289,27 @@ function send(body){
 }
 
 /* ---------- 공개본 시트 직접 읽기 ---------- */
+/* 구글 시트는 fetch 를 막아 둬서 script 태그로 불러옵니다 */
+var _gvN=0;
 function gviz(tab){
-  var u='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&headers=0&sheet='+
-        encodeURIComponent(tab)+'&t='+Date.now();
-  return fetch(u).then(function(r){ return r.text(); }).then(function(t){
-    var a=t.indexOf('{'), b=t.lastIndexOf('}');
-    if(a<0||b<0) throw new Error('시트를 읽지 못했어요');
-    return JSON.parse(t.slice(a,b+1));
+  return new Promise(function(resolve,reject){
+    var cb='__gv'+(++_gvN)+'_'+Date.now();
+    var sc=document.createElement('script');
+    var done=false;
+    var timer=setTimeout(function(){
+      if(done) return; done=true; cleanup(); reject(new Error('시트 응답이 없어요'));
+    },15000);
+    function cleanup(){
+      clearTimeout(timer);
+      try{ delete window[cb]; }catch(e){ window[cb]=undefined; }
+      if(sc.parentNode) sc.parentNode.removeChild(sc);
+    }
+    window[cb]=function(j){ if(done) return; done=true; cleanup(); resolve(j); };
+    sc.onerror=function(){ if(done) return; done=true; cleanup(); reject(new Error('시트를 열지 못했어요')); };
+    sc.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+
+      '/gviz/tq?tqx=out:json;responseHandler:'+cb+'&headers=0&sheet='+
+      encodeURIComponent(tab)+'&t='+Date.now();
+    document.head.appendChild(sc);
   });
 }
 function cell(c,i){ var x=c&&c[i]; return x&&x.f!=null?String(x.f):(x&&x.v!=null?String(x.v):''); }
@@ -348,7 +362,7 @@ function loadSheet(){
     });
     S.loading=false;
     S.sheetHw=hw;
-    if(!hw.length) S.err='숙제를 하나도 읽지 못했어요. 공개본 시트를 확인해 주세요.';
+    if(!hw.length) S.err='숙제를 하나도 읽지 못했어요. 시트 공유 설정(링크가 있는 모든 사용자 · 뷰어)을 확인해 주세요.';
     render();
     return hw;
   }).catch(function(e){ S.loading=false; S.err=e.message||'시트를 읽지 못했어요'; render(); });
