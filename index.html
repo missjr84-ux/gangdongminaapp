@@ -423,17 +423,23 @@ function sheetMain(){
   var all=(S.sheetHw||[]).filter(function(h){ return h.grade===grade; });
   var done=localDone(), ds=today();
   var upcoming=[], past=[];
-  all.forEach(function(h){ (dueOf(h.date)>=ds?upcoming:past).push(h); });
+  var cut=new Date(); cut.setHours(0,0,0,0); cut.setDate(cut.getDate()-31);
+  var cutS=ymd(cut);
+  all.forEach(function(h){
+    if(dueOf(h.date)>=ds) upcoming.push(h);
+    else if(h.date>=cutS) past.push(h);          // 한 달 넘은 건 아예 안 보여 줌
+  });
   upcoming.sort(function(a,b){ return a.date<b.date?-1:1; });
   past.sort(function(a,b){ return a.date<b.date?1:-1; });
 
-  function row(h){
+  function row(h,showDate){
     var on=done.indexOf(h.id)>=0;
     var sub=[h.book,h.progress].filter(Boolean).join(' · ');
+    var when=showDate? '<span class="due">'+krDate(h.date)+' 수업 · '+krDate(dueOf(h.date))+'까지였어요</span>' : '';
     return '<div class="hw'+(on?' done':'')+'" onclick="sheetToggle(\''+h.id+'\','+(on?'false':'true')+')">'+
       '<span class="box'+(on?' on':'')+'">'+(on?ICON.check:'')+'</span>'+
       '<div class="tx">'+(h.teacher?'<span class="who-t'+(h.teacher==='미T'?' mi':'')+'">'+esc(h.teacher)+'</span> ':'')+
-      esc(h.text)+(sub?'<span class="due">'+esc(sub)+'</span>':'')+'</div></div>';
+      esc(h.text)+(sub?'<span class="due">'+esc(sub)+'</span>':'')+when+'</div></div>';
   }
   var groups={}, order=[];
   upcoming.forEach(function(h){ var k=dueOf(h.date);
@@ -454,9 +460,9 @@ function sheetMain(){
       list.map(row).join('')+'</div>';
   });
   if(past.length){
-    var pleft=past.filter(function(h){ return done.indexOf(h.id)<0; }).length;
-    out+='<div class="card"><b class="ttl">지난 숙제'+(pleft?' · 안 한 거 '+pleft+'개':'')+'</b>'+
-      past.slice(0,12).map(row).join('')+'</div>';
+    out+='<div class="card"><b class="ttl">지난 숙제</b>'+
+      '<p class="muted" style="margin:-2px 0 6px">최근 한 달까지만 보여요</p>'+
+      past.map(function(h){ return row(h,true); }).join('')+'</div>';
   }
   return out;
 }
