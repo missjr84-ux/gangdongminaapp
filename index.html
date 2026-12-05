@@ -376,8 +376,12 @@ function loadSheet(){
       // 마지막 날짜 뒤에 날짜 없이 적힌 숙제 = 가장 최근 수업 것으로 봄
       rows.forEach(function(x){
         var guessed=false, date=x.date;
-        if(!date){ if(lastExplicitRow<0) return; date=today(); guessed=true; }
-        else if(x.i>lastExplicitRow){ date=today(); guessed=true; }
+        // 날짜 없는 줄은 바로 위 수업 날짜를 따라갑니다.
+        // 탭에 날짜가 아예 하나도 없을 때만 오늘 수업 기준으로 잡습니다.
+        if(!date){
+          if(lastExplicitRow>=0) return;   // 위에 날짜가 있는데 못 물려받은 줄은 버림
+          date=today(); guessed=true;
+        }
         hw.push({ id:r.tab+'!'+(x.i+1), grade:grade, date:date, guessed:guessed,
           text:x.text, book:x.book, progress:x.progress, teacher:x.teacher,
           note:'', link:'', linkName:'' });
