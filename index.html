@@ -428,7 +428,7 @@ function sheetMain(){
   var all=(S.sheetHw||[]).filter(function(h){ return h.grade===grade; });
   var done=localDone(), ds=today();
   var upcoming=[], past=[];
-  var cut=new Date(); cut.setHours(0,0,0,0); cut.setDate(cut.getDate()-31);
+  var cut=new Date(); cut.setHours(0,0,0,0); cut.setDate(cut.getDate()-14);
   var cutS=ymd(cut);
   all.forEach(function(h){
     if(dueOf(h.date)>=ds) upcoming.push(h);
@@ -466,7 +466,7 @@ function sheetMain(){
   });
   if(past.length){
     out+='<div class="card"><b class="ttl">지난 숙제</b>'+
-      '<p class="muted" style="margin:-2px 0 6px">최근 한 달까지만 보여요</p>'+
+      '<p class="muted" style="margin:-2px 0 6px">최근 2주까지만 보여요</p>'+
       past.map(function(h){ return row(h,true); }).join('')+'</div>';
   }
   return out;
