@@ -59,7 +59,8 @@ main{padding:16px 20px 110px;min-height:60vh}
 .box.on{border-color:var(--navy);background:var(--navy)}
 .box svg{width:15px;height:15px;stroke:#fff;stroke-width:2.6;fill:none;
   stroke-linecap:round;stroke-linejoin:round}
-.hw .tx{flex:1;font-size:15.5px;line-height:1.45}
+.hw .tx{flex:1;font-size:15.5px;line-height:1.5;white-space:pre-line}
+.hw .tx .more{display:block;margin-top:3px}
 .hw.done .tx{color:#9aa0a8;text-decoration:line-through}
 .hw .due{font-size:12.5px;color:var(--soft);margin-top:2px;text-decoration:none;display:block}
 .hw .due a{color:var(--navy)}
@@ -439,12 +440,14 @@ function sheetMain(){
 
   function row(h,showDate){
     var on=done.indexOf(h.id)>=0;
-    var sub=[h.book,h.progress].filter(Boolean).join(' · ');
     var when=showDate? '<span class="due">'+krDate(h.date)+' 수업 · '+krDate(dueOf(h.date))+'까지였어요</span>' : '';
+    // 진도 칸에도 내용이 있으면 작은 글씨로 숨기지 않고 한 줄 더 보여 줍니다
+    var more=h.progress? '<span class="more">'+esc(h.progress)+'</span>' : '';
     return '<div class="hw'+(on?' done':'')+'" onclick="sheetToggle(\''+h.id+'\','+(on?'false':'true')+')">'+
       '<span class="box'+(on?' on':'')+'">'+(on?ICON.check:'')+'</span>'+
       '<div class="tx">'+(h.teacher?'<span class="who-t'+(h.teacher==='미T'?' mi':'')+'">'+esc(h.teacher)+'</span> ':'')+
-      esc(h.text)+(sub?'<span class="due">'+esc(sub)+'</span>':'')+when+'</div></div>';
+      esc(h.text)+more+
+      (h.book?'<span class="due">'+esc(h.book)+'</span>':'')+when+'</div></div>';
   }
   var groups={}, order=[];
   upcoming.forEach(function(h){ var k=dueOf(h.date);
