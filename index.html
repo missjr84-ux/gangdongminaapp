@@ -347,20 +347,27 @@ function loadSheet(){
   })).then(function(res){
     var hw=[];
     res.forEach(function(r){
-      var grade=SHEET_TABS[r.tab], last='';
+      var grade=SHEET_TABS[r.tab], last='', lastExplicitRow=-1, rows=[];
       for(var i=0;i<r.rows.length;i++){
         var c=r.rows[i].c||[];
         var a=cell(c,0).trim();
         if(a==='날짜') continue;                       // 머리행
         var d=sheetDate(a);
-        if(d) last=d;
+        if(d){ last=d; lastExplicitRow=i; }
         var text=cell(c,5).trim();
         if(!text || text==='숙제') continue;           // 빈 칸·머리행
-        if(!last) continue;                            // 날짜 나오기 전 안내문
-        hw.push({ id:r.tab+'!'+(i+1), grade:grade, date:last, text:text,
+        rows.push({ i:i, date:last, text:text,
           book:cell(c,3).trim(), progress:cell(c,4).trim(),
-          teacher:normT(cell(c,6)), note:'', link:'', linkName:'' });
+          teacher:normT(cell(c,6)) });
       }
+      // 마지막 날짜 뒤에 날짜 없이 적힌 숙제 = 가장 최근 수업 것으로 봄
+      rows.forEach(function(x){
+        var guessed=false, date=x.date;
+        if(!date || x.i>lastExplicitRow){ date=today(); guessed=true; }
+        hw.push({ id:r.tab+'!'+(x.i+1), grade:grade, date:date, guessed:guessed,
+          text:x.text, book:x.book, progress:x.progress, teacher:x.teacher,
+          note:'', link:'', linkName:'' });
+      });
     });
     S.loading=false;
     S.sheetHw=hw;
@@ -438,9 +445,12 @@ function sheetMain(){
     '<p class="muted">새 숙제가 올라오면 여기에 떠요.</p></div>';
   order.forEach(function(k,i){
     var list=groups[k], left=list.filter(function(h){ return done.indexOf(h.id)<0; }).length;
-    out+='<div class="card'+(i===0?' near':'')+'"><b class="ttl">'+esc(dueLabel(list[0].date))+'</b>'+
+    var g0=list[0];
+    out+='<div class="card'+(i===0?' near':'')+'"><b class="ttl">'+esc(dueLabel(g0.date))+'</b>'+
       '<p class="muted" style="margin:-2px 0 6px">'+
-      (left? '해야 할 것 '+left+'개':'다 했어요')+' · '+krDate(list[0].date)+' 수업에서 낸 숙제</p>'+
+      (left? '해야 할 것 '+left+'개':'다 했어요')+' · '+
+      (g0.guessed? '날짜 안 적힌 숙제라 '+krDate(g0.date)+' 수업 기준으로 잡았어요'
+                 : krDate(g0.date)+' 수업에서 낸 숙제')+'</p>'+
       list.map(row).join('')+'</div>';
   });
   if(past.length){
