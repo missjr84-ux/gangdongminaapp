@@ -293,7 +293,7 @@ function send(body){
 var _gvN=0;
 function gviz(tab){
   return new Promise(function(resolve,reject){
-    var cb='__gv'+(++_gvN)+'_'+Date.now();
+    var cb='gvcb'+(++_gvN)+Date.now();
     var sc=document.createElement('script');
     var done=false;
     var timer=setTimeout(function(){
@@ -347,14 +347,16 @@ function loadSheet(){
   })).then(function(res){
     var hw=[];
     res.forEach(function(r){
-      var grade=SHEET_TABS[r.tab], head=-1, last='';
+      var grade=SHEET_TABS[r.tab], last='';
       for(var i=0;i<r.rows.length;i++){
         var c=r.rows[i].c||[];
-        if(head<0){ if(cell(c,0).trim()==='날짜') head=i; continue; }
-        var d=sheetDate(cell(c,0));
+        var a=cell(c,0).trim();
+        if(a==='날짜') continue;                       // 머리행
+        var d=sheetDate(a);
         if(d) last=d;
         var text=cell(c,5).trim();
-        if(!text||!last) continue;
+        if(!text || text==='숙제') continue;           // 빈 칸·머리행
+        if(!last) continue;                            // 날짜 나오기 전 안내문
         hw.push({ id:r.tab+'!'+(i+1), grade:grade, date:last, text:text,
           book:cell(c,3).trim(), progress:cell(c,4).trim(),
           teacher:normT(cell(c,6)), note:'', link:'', linkName:'' });
@@ -362,7 +364,8 @@ function loadSheet(){
     });
     S.loading=false;
     S.sheetHw=hw;
-    if(!hw.length) S.err='숙제를 하나도 읽지 못했어요. 시트 공유 설정(링크가 있는 모든 사용자 · 뷰어)을 확인해 주세요.';
+    var got=res.map(function(r){ return r.tab+' '+r.rows.length+'줄'; }).join(' / ');
+    if(!hw.length) S.err='숙제를 못 읽었어요. (받아온 것: '+got+')';
     render();
     return hw;
   }).catch(function(e){ S.loading=false; S.err=e.message||'시트를 읽지 못했어요'; render(); });
